@@ -13,14 +13,19 @@ internal static class PortableAssets
         return Hash(exe)==BuildInfo.GameHash && Hash(Path.Combine(Path.GetDirectoryName(exe),"lua51.dll"))==BuildInfo.LuaHash;
     }
     internal static Process FindGame() {
-        Process found=null;int named=0, inaccessible=0;
+        Process found=null;int incompatible=0, inaccessible=0;
         foreach(var process in Process.GetProcessesByName("Kingdom Rush Frontiers")) {
-            named++;
             bool match=false;
-            try { match=Compatible(process.MainModule.FileName); }
-            catch(System.ComponentModel.Win32Exception) {inaccessible++;}
+            try {
+                var main=process.MainModule;
+                if(main!=null && !(match=Compatible(main.FileName))) incompatible++;
+            }
+            catch(System.ComponentModel.Win32Exception ex) {
+                // The process may be visible before its modules can be enumerated.
+                if(ex.NativeErrorCode!=299 && ex.NativeErrorCode!=6 && !process.HasExited) inaccessible++;
+            }
             catch(InvalidOperationException) {}
-            catch(IOException) {}
+            catch(IOException) {incompatible++;}
             catch(UnauthorizedAccessException) {inaccessible++;}
             if(!match){process.Dispose();continue;}
             if(found!=null){found.Dispose();process.Dispose();throw new IOException("发现多个兼容的游戏进程，请只保留一个再连接。");}
@@ -28,8 +33,8 @@ internal static class PortableAssets
         }
         if(found!=null)return found;
         if(inaccessible>0)throw new IOException("无法读取游戏进程。请让游戏与修改器以相同的普通用户权限运行。");
-        if(named>0)throw new IOException("找到了游戏，但版本或运行库不匹配。此工具适配 Frontiers 本机版本，请重新适配。");
-        throw new IOException("没有找到正在运行的《王国保卫战：前线》。请从 Steam 启动游戏并进入关卡后再连接。");
+        if(incompatible>0)throw new IOException("找到了游戏，但版本或运行库不匹配。此工具适配 Frontiers 本机版本，请重新适配。");
+        return null;
     }
     internal static string EnsureBridge() {
         string directory=Path.Combine(Path.GetTempPath(),"KRFLocalGoldTrainer",BuildInfo.BridgeHash);

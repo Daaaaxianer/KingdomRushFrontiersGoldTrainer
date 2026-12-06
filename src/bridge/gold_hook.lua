@@ -1,6 +1,15 @@
-local systems = package.loaded.systems
-if type(systems) ~= 'table' or type(systems.health) ~= 'table' or type(systems.wave_spawn) ~= 'table' then return 0 end
 if _G.__KRF_GOLD_LIVE then return 1 end
+-- The systems module can be loaded at the menu, before a playable store exists.
+local game = package.loaded.game
+local store = type(game) == 'table' and game.store
+if type(store) ~= 'table' or type(store.player_gold) ~= 'number' then return 0 end
+
+local systems = package.loaded.systems
+if type(systems) ~= 'table' or type(systems.health) ~= 'table' or type(systems.wave_spawn) ~= 'table'
+        or type(systems.health.on_update) ~= 'function' or type(systems.wave_spawn.on_update) ~= 'function' then
+    return 0
+end
+
 local native_get = assert(_G.__KR_GOLD_NATIVE_GET)
 _G.__KR_GOLD_NATIVE_GET = nil
 local signal = require('hump.signal')

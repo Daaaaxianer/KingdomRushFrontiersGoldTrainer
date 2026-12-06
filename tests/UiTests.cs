@@ -21,7 +21,28 @@ internal static class CompactTests {
         foreach(var point in new[]{new Point(0,0),new Point(b.Width-1,0),new Point(0,b.Height-1),new Point(b.Width-1,b.Height-1)})
             Assert(bmp.GetPixel(point.X,point.Y).ToArgb()==Theme.Paper.ToArgb(),"Unpainted/black corner pixel");
     }}
+    static void TestStartupOrder() {
+        int searches=0, runtimeChecks=0;
+        using(var timeout=new CancellationTokenSource(5000))
+        using(var game=ConnectionSession.WaitForGame(timeout.Token,
+            () => ++searches==1 ? null : Process.GetCurrentProcess(),
+            candidate => ++runtimeChecks==2)) {
+            Assert(game.Id==Process.GetCurrentProcess().Id,"Startup-order process");
+            Assert(searches==2 && runtimeChecks==2,"Wait for process and runtime");
+        }
+        using(var canceled=new CancellationTokenSource(100)) {
+            bool wasCanceled=false;
+            try {
+                using(var ignored=ConnectionSession.WaitForGame(canceled.Token,()=>null,game=>true)) {}
+            } catch(OperationCanceledException) {
+                wasCanceled=true;
+            }
+            Assert(wasCanceled,"Cancel while waiting for game");
+        }
+        Console.WriteLine("PASS wait for game and Lua runtime, cancel pending connection");
+    }
     [STAThread] static void Main(){try{
+        TestStartupOrder();
         Application.EnableVisualStyles();
         foreach(float scale in new[]{1f,1.25f,1.5f,1.75f,2f})using(var s=new CompactSliderProbe()){
             s.Size=new Size((int)(384*scale),(int)(44*scale));

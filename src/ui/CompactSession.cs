@@ -8,7 +8,7 @@ internal sealed class ConnectionSession : IDisposable {
     internal static ConnectionSession Open(CancellationToken cancel){
         var s=new ConnectionSession();
         try {
-            s.Game=PortableAssets.FindGame();cancel.ThrowIfCancellationRequested();
+            s.Game=WaitForGame(cancel,PortableAssets.FindGame,IsRuntimeLoaded);
             string dll=PortableAssets.EnsureBridge();
             BackupSave();cancel.ThrowIfCancellationRequested();
             s.Map=MemoryMappedFile.CreateOrOpen("Local\\KRFLocalGoldLive_"+s.Game.Id,256,MemoryMappedFileAccess.ReadWrite);
@@ -19,6 +19,41 @@ internal sealed class ConnectionSession : IDisposable {
             if(state!=1&&state!=2){s.View.Write(4,1);Connector.Inject(s.Game,dll);}
             cancel.ThrowIfCancellationRequested();return s;
         }catch{s.Dispose();throw;}
+    }
+    internal static Process WaitForGame(CancellationToken cancel, Func<Process> findGame, Func<Process,bool> runtimeLoaded) {
+        Process game=null;
+        try {
+            while(true) {
+                cancel.ThrowIfCancellationRequested();
+                if(game!=null && game.HasExited) {
+                    game.Dispose();
+                    game=null;
+                }
+                if(game==null) game=findGame();
+                if(game!=null && runtimeLoaded(game)) {
+                    cancel.ThrowIfCancellationRequested();
+                    var ready=game;
+                    game=null;
+                    return ready;
+                }
+                cancel.WaitHandle.WaitOne(500);
+            }
+        } finally {
+            if(game!=null) game.Dispose();
+        }
+    }
+    static bool IsRuntimeLoaded(Process game) {
+        game.Refresh();
+        try {
+            foreach(ProcessModule module in game.Modules) {
+                if(string.Equals(module.ModuleName,"lua51.dll",StringComparison.OrdinalIgnoreCase)) return true;
+            }
+        } catch(System.ComponentModel.Win32Exception ex) {
+            if(ex.NativeErrorCode!=299 && ex.NativeErrorCode!=6 && !game.HasExited) throw;
+        } catch(InvalidOperationException) {
+            if(!game.HasExited) throw;
+        }
+        return false;
     }
     static void BackupSave(){
         string source=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"kingdom_rush_frontiers");

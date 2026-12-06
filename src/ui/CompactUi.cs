@@ -33,13 +33,13 @@ internal sealed class LiveTrainer : Form {
         slider.SetBounds(28,176,384,44);slider.BackColor=Theme.Paper;slider.ValueChanged+=delegate{UpdateRate();};Controls.Add(slider);
         LabelOn("1",44,220,50,24,10,Theme.Muted,false);
         var max=LabelOn("10",346,220,50,24,10,Theme.Muted,false);max.TextAlign=ContentAlignment.TopRight;
-        Setup(action,"连接游戏",28,268,240,44,11,true);action.Click+=delegate{if(session!=null)Detach("已断开连接","后续收入已恢复 1 倍。");else ConnectAsync();};
+        Setup(action,"连接游戏",28,268,240,44,11,true);action.Click+=delegate{if(session!=null)Detach("已断开连接","后续收入已恢复 1 倍。");else if(connecting){action.Enabled=false;cancellation.Cancel();}else ConnectAsync();};
         Setup(reset,"恢复 1 倍",280,268,132,44,11,false);reset.Click+=delegate{slider.Value=1;UpdateRate();};
         minus.TabIndex=0;slider.TabIndex=1;plus.TabIndex=2;action.TabIndex=3;reset.TabIndex=4;
         hints.SetToolTip(minus,"降低一倍");hints.SetToolTip(plus,"提高一倍");hints.SetToolTip(slider,"点击或拖动选择 1–10 倍；也可用方向键调整。");
         hints.SetToolTip(reset,"恢复正常金币收入，保持游戏连接。");
         pulse.Interval=250;pulse.Tick+=delegate{RefreshSession();};pulse.Start();FormClosing+=OnClosing;Deactivate+=delegate{slider.Capture=false;};
-        UpdateRate();SetState("未连接",preview?"界面预览":"从 Steam 启动游戏并进入关卡，再点击连接游戏。",Theme.Muted);action.Enabled=!preview;
+        UpdateRate();SetState("未连接",preview?"界面预览":"点击连接游戏，并从 Steam 启动游戏、进入关卡。打开顺序不限。",Theme.Muted);action.Enabled=!preview;
         ResumeLayout(true);
     }
     Label LabelOn(string text,int x,int y,int w,int h,float size,Color color,bool bold){var l=new Label{Text=text,Font=new Font(Font.FontFamily,size,bold?FontStyle.Bold:FontStyle.Regular),ForeColor=color};l.SetBounds(x,y,w,h);Controls.Add(l);return l;}
@@ -53,14 +53,14 @@ internal sealed class LiveTrainer : Form {
         else if(title=="正在查找游戏")title="连接中";else if(title=="正在结束连接")title="正在关闭";
         stateTitle.Text=title;stateDot.ForeColor=dot;stateDetail=detail;hints.SetToolTip(stateTitle,detail);
     }
-    async void ConnectAsync(){if(connecting||preview)return;connecting=true;action.Enabled=false;action.Text="连接中…";
-        SetState("连接中","正在查找游戏并准备连接。",Theme.Blue);cancellation=new CancellationTokenSource();
-        try{var token=cancellation.Token;var ready=await Task.Run(()=>connectionFactory(token));if(closeAfterConnect){ready.Dispose();return;}
+    async void ConnectAsync(){if(connecting||preview)return;connecting=true;action.Text="取消连接";
+        SetState("等待游戏","正在等待 Steam 游戏启动并加载。可取消连接。",Theme.Blue);cancellation=new CancellationTokenSource();
+        try{var token=cancellation.Token;var ready=await Task.Run(()=>connectionFactory(token));if(token.IsCancellationRequested){ready.Dispose();token.ThrowIfCancellationRequested();}
             session=ready;session.View.Write(0,slider.Value);action.Text="断开连接";RefreshSession();
         }catch(OperationCanceledException){SetState("已取消","收入保持 1 倍。",Theme.Muted);}
         catch(Exception ex){if(session!=null){session.Dispose();session=null;}SetState("连接失败",ex.Message,Color.FromArgb(174,87,71));action.Text="重新连接";
             if(!closeAfterConnect)MessageBox.Show(this,ex.Message,"未能连接游戏",MessageBoxButtons.OK,MessageBoxIcon.Information);}
-        finally{connecting=false;cancellation.Dispose();cancellation=null;action.Enabled=!preview;if(session==null&&action.Text=="连接中…")action.Text="连接游戏";if(closeAfterConnect)Close();}
+        finally{connecting=false;cancellation.Dispose();cancellation=null;action.Enabled=!preview;if(session==null&&action.Text=="取消连接")action.Text="连接游戏";if(closeAfterConnect)Close();}
     }
     void RefreshSession(){if(session==null)return;try{
         if(session.Game.HasExited){Detach("游戏已退出","下次启动游戏后重新连接即可。");return;}

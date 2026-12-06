@@ -9,8 +9,8 @@ Steam《王国保卫战：前线》的 Windows 单文件金币倍率修改器。
 ## 使用
 
 1. 在 [Releases](https://github.com/Daaaaxianer/KingdomRushFrontiersGoldTrainer/releases/latest) 下载 `KingdomRushFrontiersGoldTrainer.exe`。
-2. 从 Steam 启动游戏并进入关卡。
-3. 打开修改器，点击 **连接游戏**，用滑块或加减按钮调整倍率，也可以使用方向键。
+2. 打开修改器，点击 **连接游戏**。游戏和修改器的启动顺序不限。
+3. 从 Steam 启动游戏并进入关卡。修改器会等待游戏和关卡就绪，随后应用已选的倍率。用滑块、加减按钮或方向键调整倍率。
 
 倍率作用于击杀金币和提前开波奖励。初始金币、建塔费用、卖塔返还、宝石和生命按游戏原有规则计算。
 

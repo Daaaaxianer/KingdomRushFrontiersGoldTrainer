@@ -9,8 +9,8 @@ A portable Windows gold multiplier for **Kingdom Rush Frontiers on Steam**. Conn
 ## Usage
 
 1. Download `KingdomRushFrontiersGoldTrainer.exe` from [Releases](https://github.com/Daaaaxianer/KingdomRushFrontiersGoldTrainer/releases/latest).
-2. Launch the game through Steam and enter a level.
-3. Open the trainer, click **连接游戏** (Connect), then use the slider, plus/minus buttons, or arrow keys to set the multiplier.
+2. Open the trainer and click **连接游戏** (Connect). The game and trainer can be opened in either order.
+3. Launch the game through Steam and enter a level. The trainer waits until the level is ready and applies the selected multiplier. Use the slider, plus/minus buttons, or arrow keys to adjust it.
 
 The multiplier applies to enemy kills and early-wave rewards. Starting gold, building costs, tower refunds, gems, and lives follow the game's usual rules.
 
