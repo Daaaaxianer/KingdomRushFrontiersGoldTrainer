@@ -10,10 +10,13 @@ internal sealed class ConnectionSession : IDisposable {
         try {
             s.Game=WaitForGame(cancel,PortableAssets.FindGame,IsRuntimeLoaded);
             string dll=PortableAssets.EnsureBridge();
-            BackupSave();cancel.ThrowIfCancellationRequested();
+            try { BackupSave(); }
+            catch (IOException ex) { throw BackupError(ex); }
+            catch (UnauthorizedAccessException ex) { throw BackupError(ex); }
+            cancel.ThrowIfCancellationRequested();
             s.Map=MemoryMappedFile.CreateOrOpen("Local\\KRFLocalGoldLive_"+s.Game.Id,256,MemoryMappedFileAccess.ReadWrite);
             s.View=s.Map.CreateViewAccessor(0,256,MemoryMappedFileAccess.ReadWrite);
-            int state=s.View.ReadInt32(4);if(state==3)throw new IOException("本次游戏连接曾失败，请正常重启游戏再试。");
+            int state=s.View.ReadInt32(4);if(state==3)throw new TrainerException("本次游戏连接曾失败，请正常重启游戏再试。","A connection already failed in this game session. Restart the game and try again.");
             // Stay at normal income until the UI has accepted the completed connection.
             s.View.Write(0,1);s.View.Write(8,Connector.GetTickCount64());cancel.ThrowIfCancellationRequested();
             if(state!=1&&state!=2){s.View.Write(4,1);Connector.Inject(s.Game,dll);}
@@ -54,6 +57,11 @@ internal sealed class ConnectionSession : IDisposable {
             if(!game.HasExited) throw;
         }
         return false;
+    }
+    static TrainerException BackupError(Exception error) {
+        return new TrainerException("自动备份存档失败。请检查备份目录的写入权限。",
+            "The automatic backup failed. Check write permissions for the backup folder.",
+            error.GetType().Name);
     }
     static void BackupSave(){
         string source=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"kingdom_rush_frontiers");

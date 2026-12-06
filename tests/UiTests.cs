@@ -1,3 +1,5 @@
+using System.IO;
+using System.Drawing.Imaging;
 using System;
 using System.Drawing;
 using System.Reflection;
@@ -41,7 +43,27 @@ internal static class CompactTests {
         }
         Console.WriteLine("PASS wait for game and Lua runtime, cancel pending connection");
     }
-    [STAThread] static void Main(){try{
+    static void CaptureScreenshots(string directory) {
+        Application.EnableVisualStyles();
+        Directory.CreateDirectory(directory);
+        using (var form = new LiveTrainer(true)) {
+            form.Show();
+            Application.DoEvents();
+            ((GoldSlider)Field(form,"slider")).Value=3;
+            foreach (bool english in new[]{false,true}) {
+                form.SetEnglish(english);
+                form.PerformLayout();
+                form.Refresh();
+                Application.DoEvents();
+                using (var bitmap=new Bitmap(form.Width,form.Height)) {
+                    form.DrawToBitmap(bitmap, new Rectangle(Point.Empty,form.Size));
+                    bitmap.Save(Path.Combine(directory,english ? "screenshot-en.png" : "screenshot.png"),ImageFormat.Png);
+                }
+            }
+        }
+    }
+    [STAThread] static void Main(string[] args){try{
+        if(args.Length==2 && args[0]=="--screenshots"){CaptureScreenshots(args[1]);return;}
         TestStartupOrder();
         Application.EnableVisualStyles();
         foreach(float scale in new[]{1f,1.25f,1.5f,1.75f,2f})using(var s=new CompactSliderProbe()){
@@ -66,26 +88,42 @@ internal static class CompactTests {
         }
         Console.WriteLine("PASS painted button has clean corners in idle/hover/pressed/disabled; single activation and keyboard");
         foreach(float scale in new[]{1f,1.25f,1.5f,2f})using(var form=new LiveTrainer(true)){
+            form.PerformAutoScale();form.AutoScaleMode=AutoScaleMode.None;
             form.Scale(new SizeF(scale,scale));form.PerformLayout();
             var slider=(GoldSlider)Field(form,"slider");var minus=(SoftButton)Field(form,"minus");var plus=(SoftButton)Field(form,"plus");
             for(int i=2;i<=10;i++){plus.PerformClick();Assert(slider.Value==i,"Plus step");}
             plus.PerformClick();Assert(slider.Value==10&&!plus.Enabled,"Plus upper bound");
             for(int i=9;i>=1;i--){minus.PerformClick();Assert(slider.Value==i,"Minus step");}
             minus.PerformClick();Assert(slider.Value==1&&!minus.Enabled,"Minus lower bound");
-            foreach(Control c in form.Controls)Assert(form.ClientRectangle.Contains(c.Bounds),"Control clipped at scale "+scale);
+            form.SetEnglish(true);
+            ((SoftButton)Field(form,"language")).PerformClick();
+            Assert(((Label)Field(form,"heading")).Text=="金币倍率","Switch to Chinese");
+            ((SoftButton)Field(form,"language")).PerformClick();
+            Assert(((Label)Field(form,"heading")).Text=="Gold multiplier","Switch to English");
+            foreach(Control c in form.Controls)Assert(form.ClientRectangle.Contains(c.Bounds),"Control clipped at scale "+scale+": "+c.Text+" "+c.Bounds+" in "+form.ClientRectangle);
         }
         Console.WriteLine("PASS +/- exact steps, disabled bounds and compact layout at four sizes");
         using(var gate=new ManualResetEventSlim(false)){
             string name="Local\\KRGoldCompactTest_"+Guid.NewGuid().ToString("N");
             using(var observer=MemoryMappedFile.CreateOrOpen(name,256))using(var read=observer.CreateViewAccessor())
-            using(var form=new LiveTrainer(false,token=>{gate.Wait(token);var map=MemoryMappedFile.OpenExisting(name);var view=map.CreateViewAccessor();view.Write(4,2);return new ConnectionSession{Game=Process.GetCurrentProcess(),Map=map,View=view};})){
+            using(var form=new LiveTrainer(false,token=>{gate.Wait(token);var map=MemoryMappedFile.OpenExisting(name);var view=map.CreateViewAccessor();view.Write(4,1);return new ConnectionSession{Game=Process.GetCurrentProcess(),Map=map,View=view};})){
                 int ticks=0;using(var timer=new System.Windows.Forms.Timer{Interval=30}){
                     timer.Tick+=delegate{ticks++;};timer.Start();
                     ((SoftButton)Field(form,"action")).PerformClick();((GoldSlider)Field(form,"slider")).Value=7;
                     var watch=Stopwatch.StartNew();while(watch.ElapsedMilliseconds<500){Application.DoEvents();Thread.Sleep(5);}
                     Assert(ticks>=3,"UI blocked");gate.Set();watch.Restart();
                     while(watch.ElapsedMilliseconds<3000&&Field(form,"session")==null){Application.DoEvents();Thread.Sleep(5);}
+                    form.SetEnglish(true);
+                    Assert(((Label)Field(form,"stateTitle")).Text=="Waiting for gameplay","English pending status");
+                    Assert(read.ReadInt32(0)!=7,"Rate applied before ready");
+                    read.Write(4,2);
+                    watch.Restart();
+                    while(watch.ElapsedMilliseconds<3000&&read.ReadInt32(0)!=7){Application.DoEvents();Thread.Sleep(5);}
                     Assert(read.ReadInt32(0)==7,"Pending rate not applied");
+                    Assert(((SoftButton)Field(form,"action")).Text=="Disconnect","English connected action");
+                    form.SetEnglish(false);
+                    Assert(((Label)Field(form,"stateTitle")).Text=="已连接","Chinese connected status");
+                    Assert(read.ReadInt32(0)==7,"Language changed rate");
                     var slider=(GoldSlider)Field(form,"slider");for(int i=1;i<=10;i++){slider.Value=i;Assert(read.ReadInt32(0)==i,"Rate write");}
                     ((SoftButton)Field(form,"reset")).PerformClick();Assert(read.ReadInt32(0)==1,"Reset");
                     ((SoftButton)Field(form,"action")).PerformClick();Assert(read.ReadInt32(0)==1&&read.ReadUInt64(8)==0,"Disconnect reset");

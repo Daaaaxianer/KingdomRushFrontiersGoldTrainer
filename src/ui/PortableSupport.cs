@@ -28,12 +28,12 @@ internal static class PortableAssets
             catch(IOException) {incompatible++;}
             catch(UnauthorizedAccessException) {inaccessible++;}
             if(!match){process.Dispose();continue;}
-            if(found!=null){found.Dispose();process.Dispose();throw new IOException("发现多个兼容的游戏进程，请只保留一个再连接。");}
+            if(found!=null){found.Dispose();process.Dispose();throw new TrainerException("发现多个兼容的游戏进程，请只保留一个再连接。","Multiple compatible game processes are running. Close the extra copies and try again.");}
             found=process;
         }
         if(found!=null)return found;
-        if(inaccessible>0)throw new IOException("无法读取游戏进程。请让游戏与修改器以相同的普通用户权限运行。");
-        if(incompatible>0)throw new IOException("找到了游戏，但版本或运行库不匹配。此工具适配 Frontiers 本机版本，请重新适配。");
+        if(inaccessible>0)throw new TrainerException("无法读取游戏进程。请让游戏与修改器以相同的普通用户权限运行。","Cannot read the game process. Run both apps at the same standard-user privilege level.");
+        if(incompatible>0)throw new TrainerException("游戏版本或运行库不匹配。请查看 README 的兼容说明。","The game build or runtime is incompatible. See the README for supported versions.");
         return null;
     }
     internal static string EnsureBridge() {
@@ -41,16 +41,16 @@ internal static class PortableAssets
         Directory.CreateDirectory(directory);
         string target=Path.Combine(directory,"KRFLocalGoldBridge.dll");
         if(File.Exists(target)) {
-            if(Hash(target)!=BuildInfo.BridgeHash)throw new IOException("临时连接模块校验失败，请退出游戏后清理该工具的临时缓存再试。");
+            if(Hash(target)!=BuildInfo.BridgeHash)throw new TrainerException("临时连接模块校验失败，请退出游戏后清理该工具的临时缓存再试。","The cached connection module failed verification. Close the game, clear the trainer's temporary folder, and try again.");
             return target;
         }
         string pending=Path.Combine(directory,Guid.NewGuid().ToString("N")+".tmp");
         try {
             using(var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("KRFLocalGoldBridge")) {
-                if(input==null)throw new IOException("应用内缺少连接模块。");
+                if(input==null)throw new TrainerException("应用内缺少连接模块。","The app is missing its embedded connection module.");
                 using(var output=new FileStream(pending,FileMode.CreateNew,FileAccess.Write,FileShare.None))input.CopyTo(output);
             }
-            if(Hash(pending)!=BuildInfo.BridgeHash)throw new IOException("应用内连接模块校验失败。");
+            if(Hash(pending)!=BuildInfo.BridgeHash)throw new TrainerException("应用内连接模块校验失败。","The embedded connection module failed verification.");
             File.Move(pending,target);
             return target;
         }finally{if(File.Exists(pending))File.Delete(pending);}

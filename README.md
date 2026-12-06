@@ -1,43 +1,43 @@
-# KingdomRushFrontiersGoldTrainer
+# 王国保卫战：前线金币倍率修改器
 
-[English](README.en.md) | 简体中文
+简体中文 · [English](README.en.md)
 
-Steam《王国保卫战：前线》的 Windows 单文件金币倍率修改器。游戏运行中可随时连接，调整 **1–10 倍**金币收入。
+适用于 Steam《王国保卫战：前线》的 Windows x64 便携工具。可把关卡内的击杀金币和提前开波奖励调整为 **1–10 倍**。
 
-![修改器界面](docs/screenshot.png)
+![中文版界面预览](docs/screenshot.png)
 
-## 使用
+## 快速开始
 
-1. 在 [Releases](https://github.com/Daaaaxianer/KingdomRushFrontiersGoldTrainer/releases/latest) 下载 `KingdomRushFrontiersGoldTrainer.exe`。
-2. 打开修改器，点击 **连接游戏**。游戏和修改器的启动顺序不限。
-3. 从 Steam 启动游戏并进入关卡。修改器会等待游戏和关卡就绪，随后应用已选的倍率。用滑块、加减按钮或方向键调整倍率。
+1. 在 [v0.2.0 发布页](https://github.com/Daaaaxianer/KingdomRushFrontiersGoldTrainer/releases/tag/v0.2.0)下载 `KingdomRushFrontiersGoldTrainer.exe`。
+2. 打开修改器，点击 **连接游戏**。可以先打开修改器，也可以先从 Steam 启动游戏并进入关卡。游戏暂停时，切回游戏继续运行。
+3. 用滑块、加减按钮或方向键选择倍率。状态显示 **已连接**后，所选倍率作用于之后的奖励。
+4. 点右上角 **English** 切换到英文。下次打开时自动沿用上次选择。
 
-倍率作用于击杀金币和提前开波奖励。初始金币、建塔费用、卖塔返还、宝石和生命按游戏原有规则计算。
+| 操作 | 效果 |
+| --- | --- |
+| 恢复 1× | 保持连接，后续按正常倍率获得金币 |
+| 取消连接 | 停止等待，可随时重试 |
+| 断开连接或关闭修改器 | 后续按正常倍率获得金币，已获得的金币保留 |
 
-**恢复 1 倍**会保留连接。**断开连接**或正常关闭修改器后，后续收入恢复正常，已获得的金币和游戏进度会保留。修改器异常退出时，约 2.5 秒后自动恢复 1 倍。
+初始金币、建塔和卖塔金额、宝石与生命维持游戏原有规则。如果修改器异常退出，心跳超时约 2.5 秒后恢复正常倍率。
 
-## 兼容与文件位置
+## 兼容和排查
 
-支持 Windows x64，需要 .NET Framework 4.8。游戏程序和 `lua51.dll` 须与 [compatibility.json](compatibility.json) 中的 SHA256 匹配；游戏更新后可能需要重新适配。请让游戏与修改器以相同用户权限运行。
-
-EXE 内含连接模块，移动时只需携带这一个文件。首次连接会释放模块到 `%TEMP%/KRFLocalGoldTrainer`，并将已有本地存档备份到 `%LOCALAPPDATA%/KRFLocalGoldTrainer/存档备份`。
-
-修改器会在游戏进程中加载 DLL，通过 Lua 处理金币奖励。模块会在游戏退出后清除。
-
-已通过控件交互、界面缩放、后台连接和模拟会话测试。实际关卡中的连接及奖励效果仍待实机验证。
+- 需要 Windows x64、.NET Framework 4.8 和 通过哈希校验的 Steam 构建。游戏程序及 Lua 运行库校验值见 [compatibility.json](compatibility.json)。
+- 等待游戏时，请从 Steam 启动对应版本。正在连接时，请切回游戏并继续运行。如果旧版修改器已连接过当前游戏，请先重启游戏，以加载新版连接模块。
+- 连接前会将已有本地存档备份到 `%LOCALAPPDATA%\KRFLocalGoldTrainer\存档备份`。连接模块释放到 `%TEMP%\KRFLocalGoldTrainer`，游戏安装文件保持原样。
+- 发布附 `SHA256SUMS.txt`。可用 PowerShell 的 `Get-FileHash .\KingdomRushFrontiersGoldTrainer.exe` 查看 EXE 的 SHA-256。
 
 ## 从源码构建
 
-需要 Python 3.9+、Windows .NET Framework 的 x64 `csc.exe`，以及 MinGW-w64 x64 GCC。
+需要 Python 3.9+、.NET Framework 4.x x64 的 `csc.exe` 和 MinGW-w64 x64 的 `gcc`。
 
 ```powershell
-python scripts/build.py --test
+python scripts/build.py --test --screenshots
 ```
 
-GCC 未加入 PATH 时，可用 `--gcc "路径/gcc.exe"` 指定。构建产物位于 `dist/`，包含 EXE 和 `SHA256SUMS.txt`。
+可用 `--gcc "路径\gcc.exe"` 指定编译器。成品、ZIP 和校验值位于 `dist/`。自动化测试使用模拟会话。
 
 ## 许可
 
-基于 [KingdomRushGoldTrainer](https://github.com/Daaaaxianer/KingdomRushGoldTrainer) 适配，采用 [MIT License](LICENSE)。
-
-Kingdom Rush 及相关商标属于其权利人，本项目为非官方工具。
+[MIT License](LICENSE)。非官方工具。Kingdom Rush 及相关商标属于其权利人。

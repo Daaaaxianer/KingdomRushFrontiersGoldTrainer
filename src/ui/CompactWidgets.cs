@@ -17,9 +17,11 @@ internal sealed class SoftButton : Control {
     bool hover,pressed,spaceDown;
     internal bool Primary;
     internal int Corner=12;
-    internal SoftButton(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.Selectable|ControlStyles.Opaque,true);
+    internal SoftButton(){SetStyle(ControlStyles.UserPaint|ControlStyles.AllPaintingInWmPaint|ControlStyles.OptimizedDoubleBuffer|ControlStyles.Selectable|ControlStyles.Opaque|ControlStyles.ResizeRedraw,true);
         SetStyle(ControlStyles.StandardClick|ControlStyles.StandardDoubleClick,false);TabStop=true;Cursor=Cursors.Hand;AccessibleRole=AccessibleRole.PushButton;
         Font=new Font("Microsoft YaHei UI",10,FontStyle.Bold);BackColor=Theme.Paper;}
+    internal string ActionLabel = "按下";
+    protected override void OnTextChanged(EventArgs e){base.OnTextChanged(e);Invalidate();}
     protected override void OnPaintBackground(PaintEventArgs e){}
     protected override void OnPaint(PaintEventArgs e){var g=e.Graphics;g.Clear(Parent==null?Theme.Paper:Parent.BackColor);g.SmoothingMode=SmoothingMode.AntiAlias;
         Color fill=Primary?Theme.Blue:Theme.Soft,fore=Primary?Color.White:Theme.Ink;
@@ -50,7 +52,7 @@ internal sealed class SoftButton : Control {
     sealed class ButtonAccess : ControlAccessibleObject {
         readonly SoftButton owner;internal ButtonAccess(SoftButton b):base(b){owner=b;}
         public override AccessibleRole Role{get{return AccessibleRole.PushButton;}}
-        public override string DefaultAction{get{return "按下";}}
+        public override string DefaultAction{get{return owner.ActionLabel;}}
         public override void DoDefaultAction(){owner.PerformClick();}
     }
 }
